@@ -1,0 +1,179 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      
+      routes:
+        # Example Eureka-based routes (load-balanced)
+        - id: api-interceptor-route
+          uri: lb://API-INTERCEPTOR
+          predicates:
+            - Path=/api-interceptor/**
+          filters:
+            - StripPrefix=1
+            - CircuitBreaker=api-interceptor-circuit-breaker
+            - name: RequestLoggingFilter
+        
+        - id: appointments-route
+          uri: lb://APPOINTMENTS
+          predicates:
+            - Path=/appointments/**
+          filters:
+            - StripPrefix=1
+            - CircuitBreaker=appointments-circuit-breaker
+            - name: RequestLoggingFilter
+        
+        - id: user-service-route
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/users/**
+          filters:
+            - StripPrefix=1
+            - CircuitBreaker=user-service-circuit-breaker
+            - name: RequestLoggingFilter
+        
+        # Example static routes (direct URLs)
+        - id: external-api-route
+          uri: https://api.external.com
+          predicates:
+            - Path=/external/**
+          filters:
+            - StripPrefix=1
+            - name: RequestLoggingFilter
+        
+        - id: health-check-route
+          uri: http://localhost:8080
+          predicates:
+            - Path=/health/**
+          filters:
+            - name: RequestLoggingFilter
+      
+      # Global CORS configuration
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origins: 
+              - "http://localhost:3000"
+              - "http://localhost:8080"
+              - "http://localhost:4200"
+              - "http://localhost:3001"
+              - "**/swagger-ui/index.html"
+            allowed-methods: "*"
+            allowed-headers: "*"
+#            allow-credentials: true
+            max-age: 3600
+
+# Eureka Client configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8762/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 90
+
+# Actuator configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    info:
+      enabled: true
+  info:
+    env:
+      enabled: true
+    git:
+      enabled: true
+    build:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+# Application Info Configuration
+info:
+  app:
+    name: API Gateway
+    description: Spring Cloud Gateway for Microservices Architecture
+    version: 1.0.0
+    environment: ${ENVIRONMENT:development}
+    encoding: ${file.encoding:UTF-8}
+    java:
+      version: ${java.version}
+      vendor: ${java.vendor}
+  build:
+    artifact: ${project.artifactId:api-gateway}
+    name: ${project.name:API Gateway}
+    version: ${project.version:1.0.0}
+    time: ${build.time:unknown}
+  git:
+    commit:
+      id: ${git.commit.id.abbrev:unknown}
+      time: ${git.commit.time:unknown}
+    branch: ${git.branch:unknown}
+  team:
+    name: Development Team
+    contact: dev@example.com
+  features:
+    - Service Discovery via Eureka
+    - Dynamic Routing with Load Balancing
+    - Circuit Breaker with Resilience4j
+    - Custom Request Logging
+    - Global CORS Support
+    - Health Monitoring
+    - Actuator Endpoints
+  gateway:
+    routes-count: 5
+    supported-protocols:
+      - HTTP
+      - HTTPS
+    load-balancer: Spring Cloud LoadBalancer
+
+# Logging configuration
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+    com.example.apigateway: DEBUG
+    reactor.netty: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Circuit Breaker configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      api-interceptor-circuit-breaker:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+      appointments-circuit-breaker:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+      user-service-circuit-breaker:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
