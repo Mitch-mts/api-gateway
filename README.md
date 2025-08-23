@@ -1,315 +1,249 @@
-# API Gateway
+# API Gateway Application
 
-A Spring Cloud Gateway application that acts as a single entry point for a microservices architecture. The gateway provides routing, load balancing, CORS support, request logging, and error handling with circuit breaker fallbacks.
+## Overview
 
-## Features
+The API Gateway is a Spring Cloud Gateway-based application that serves as a single entry point for all client requests in a microservices architecture. It provides intelligent routing, load balancing, circuit breaking, and monitoring capabilities for distributed systems.
 
-- **Service Discovery**: Integrated with Eureka Server for dynamic service discovery
-- **Dynamic Routing**: Routes requests to appropriate microservices based on path patterns
-- **Load Balancing**: Automatic load balancing across service instances
+## 🚀 Features
+
+### Core Functionality
+- **Service Discovery**: Automatic service discovery via Netflix Eureka
+- **Dynamic Routing**: Intelligent routing to microservices based on path patterns
+- **Load Balancing**: Client-side load balancing using Spring Cloud LoadBalancer
+- **Circuit Breaker**: Fault tolerance with Resilience4j circuit breaker patterns
+- **Request Logging**: Comprehensive logging of all incoming requests and responses
+- **Fallback Handling**: Graceful degradation when services are unavailable
 - **CORS Support**: Global CORS configuration for cross-origin requests
-- **Request Logging**: Detailed logging of all incoming requests and responses
-- **Error Handling**: Circuit breaker pattern with fallback responses
-- **Health Monitoring**: Actuator endpoints for monitoring and metrics
-- **Static Routes**: Support for both Eureka-based and static URL routing
 
-## Prerequisites
+### Monitoring & Observability
+- **Spring Boot Actuator**: Health checks, metrics, and application information
+- **Prometheus Metrics**: Export of metrics for monitoring systems
+- **Request Tracing**: Detailed logging with timestamps and processing times
+- **Health Endpoints**: Service health monitoring and status reporting
 
-- Java 17 or higher
-- Maven 3.6 or higher
-- Spring Boot 3.2.0
-- Spring Cloud 2023.0.0
-- Eureka Server running on port 8761
+## 🏗️ Architecture
 
-## Project Structure
+### Technology Stack
+- **Java 17**: Modern Java runtime
+- **Spring Boot 3.2.0**: Application framework
+- **Spring Cloud Gateway**: API Gateway implementation
+- **Spring Cloud 2023.0.0**: Cloud-native features
+- **Netflix Eureka**: Service discovery and registration
+- **Resilience4j**: Circuit breaker and fault tolerance
+- **WebFlux**: Reactive programming model
 
+### Component Structure
 ```
-api-gateway/
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/apigateway/
-│   │   │   ├── ApiGatewayApplication.java
-│   │   │   ├── filter/
-│   │   │   │   └── RequestLoggingFilter.java
-│   │   │   └── controller/
-│   │   │       └── FallbackController.java
-│   │   └── resources/
-│   │       └── application.yml
-│   └── test/
-│       └── java/com/example/apigateway/
-│           └── ApiGatewayApplicationTests.java
-├── pom.xml
-└── README.md
+src/main/java/com/example/apigateway/
+├── ApiGatewayApplication.java          # Main application class
+├── controller/
+│   └── FallbackController.java        # Circuit breaker fallbacks
+└── filter/
+    └── RequestLoggingFilter.java      # Custom request logging
 ```
 
-## Configuration
+## 📋 Configuration
 
-### Server Configuration
+### Application Properties
 - **Port**: 8080
-- **Application Name**: api-gateway
-- **Eureka Integration**: Enabled with auto-discovery
+- **Service Name**: api-gateway
+- **Eureka Server**: http://localhost:8762/eureka/
+- **Discovery**: Enabled with lowercase service IDs
 
-### Routing Configuration
+### Gateway Routes
 
-#### Eureka-based Routes (Load Balanced)
-- `/service-a/**` → `lb://SERVICE-A`
-- `/service-b/**` → `lb://SERVICE-B`
-- `/users/**` → `lb://USER-SERVICE`
+#### Service-Based Routes (Load Balanced)
+| Route ID | Service | Path Pattern | Circuit Breaker |
+|----------|---------|--------------|-----------------|
+| `api-interceptor-route` | API-INTERCEPTOR | `/api-interceptor/**` | `api-interceptor-circuit-breaker` |
+| `appointments-route` | APPOINTMENTS | `/appointments/**` | `appointments-circuit-breaker` |
+| `user-service-route` | USER-SERVICE | `/users/**` | `user-service-circuit-breaker` |
 
 #### Static Routes
-- `/external/**` → `https://api.external.com`
-- `/health/**` → `http://localhost:8080`
+| Route ID | URI | Path Pattern | Purpose |
+|----------|-----|--------------|---------|
+| `external-api-route` | https://api.external.com | `/external/**` | External API proxy |
+| `health-check-route` | http://localhost:8080 | `/health/**` | Health monitoring |
 
 ### Circuit Breaker Configuration
 - **Sliding Window Size**: 10 requests
-- **Minimum Calls**: 5 before circuit breaker activates
+- **Minimum Calls**: 5 before circuit opens
 - **Failure Rate Threshold**: 50%
 - **Wait Duration**: 10 seconds in open state
 
-## Building the Application
+### CORS Configuration
+- **Allowed Origins**: localhost:3000, 3001, 4200, 8080
+- **Allowed Methods**: All HTTP methods
+- **Allowed Headers**: All headers
+- **Max Age**: 3600 seconds
 
-### Using Maven
+## 🔧 Usage
+
+### Starting the Application
 ```bash
-# Clean and compile
-mvn clean compile
-
-# Package the application
+# Build the application
 mvn clean package
 
-# Run tests
-mvn test
-```
+# Run the application
+java -jar target/api-gateway-1.0.0.jar
 
-### Using Maven Wrapper (if available)
-```bash
-# Clean and compile
-./mvnw clean compile
-
-# Package the application
-./mvnw clean package
-
-# Run tests
-./mvnw test
-```
-
-## Running the Application
-
-### Option 1: Using Maven
-```bash
+# Or using Maven
 mvn spring-boot:run
 ```
 
-### Option 2: Using Maven Wrapper
-```bash
-./mvnw spring-boot:run
-```
-
-### Option 3: Using Java JAR
-```bash
-# First build the application
-mvn clean package
-
-# Then run the JAR file
-java -jar target/api-gateway-1.0.0.jar
-```
-
-## Accessing the Application
-
-Once the application is running, you can access:
-
-- **Gateway**: http://localhost:8080
+### Accessing the Gateway
+- **Gateway URL**: http://localhost:8080
+- **Actuator Endpoints**: http://localhost:8080/actuator
 - **Health Check**: http://localhost:8080/actuator/health
 - **Gateway Info**: http://localhost:8080/actuator/gateway
-- **Metrics**: http://localhost:8080/actuator/metrics
 
-## Adding New Routes
-
-### 1. Eureka-based Route (Recommended)
-Add to `application.yml` under `spring.cloud.gateway.routes`:
-
-```yaml
-- id: new-service-route
-  uri: lb://NEW-SERVICE-NAME
-  predicates:
-    - Path=/new-service/**
-  filters:
-    - StripPrefix=1
-    - name: RequestLoggingFilter
-    - name: CircuitBreaker
-      args:
-        name: new-service-circuit-breaker
-        fallbackUri: forward:/fallback/new-service
-```
-
-### 2. Static Route
-```yaml
-- id: external-service-route
-  uri: https://external-service.com
-  predicates:
-    - Path=/external-service/**
-  filters:
-    - StripPrefix=1
-    - name: RequestLoggingFilter
-```
-
-### 3. Add Circuit Breaker Configuration
-Add to `resilience4j.circuitbreaker.instances`:
-
-```yaml
-new-service-circuit-breaker:
-  sliding-window-size: 10
-  minimum-number-of-calls: 5
-  failure-rate-threshold: 50
-  wait-duration-in-open-state: 10000
-```
-
-### 4. Add Fallback Method
-Add to `FallbackController.java`:
-
-```java
-@GetMapping("/new-service")
-public Mono<ResponseEntity<Map<String, Object>>> newServiceFallback() {
-    // Implementation similar to existing fallbacks
-}
-```
-
-## Testing Routes
-
-### Test Service A Route
+### Example Requests
 ```bash
-curl http://localhost:8080/service-a/health
-```
+# Route to API Interceptor service
+curl http://localhost:8080/api-interceptor/some-endpoint
 
-### Test Service B Route
-```bash
-curl http://localhost:8080/service-b/api/data
-```
-
-### Test User Service Route
-```bash
+# Route to User Service
 curl http://localhost:8080/users/profile
+
+# Route to Appointments service
+curl http://localhost:8080/appointments/schedule
+
+# Health check
+curl http://localhost:8080/actuator/health
 ```
 
-### Test Fallback (when service is down)
-```bash
-# The fallback will be triggered automatically when circuit breaker opens
-curl http://localhost:8080/service-a/health
-```
-
-## Monitoring and Health Checks
+## 📊 Monitoring
 
 ### Actuator Endpoints
-- **Health**: `/actuator/health` - Application health status
-- **Info**: `/actuator/info` - Application information
-- **Gateway**: `/actuator/gateway` - Gateway route information
-- **Metrics**: `/actuator/metrics` - Application metrics
+- `/actuator/health` - Application health status
+- `/actuator/info` - Application information
+- `/actuator/gateway` - Gateway route information
+- `/actuator/metrics` - Application metrics
 
-### Circuit Breaker Status
-Monitor circuit breaker status through logs and metrics. The gateway will automatically route to fallback endpoints when services are unavailable.
+### Logging
+- **Level**: DEBUG for gateway and application components
+- **Format**: Timestamp-based logging with request/response details
+- **Custom Filter**: RequestLoggingFilter for comprehensive request tracking
 
-## Logging
+## 🛡️ Fault Tolerance
 
-### Request Logging
-All incoming requests are logged with:
-- Timestamp
-- HTTP method
-- Request path
-- Query parameters
-- Headers
-- Remote address
-- Processing time
-- Response status
+### Circuit Breaker Pattern
+The application implements circuit breaker patterns using Resilience4j:
+- **Closed State**: Normal operation, requests pass through
+- **Open State**: Circuit open, requests fail fast
+- **Half-Open State**: Limited requests allowed to test recovery
 
-### Log Levels
-- `org.springframework.cloud.gateway`: DEBUG
-- `org.springframework.web.reactive`: DEBUG
-- `com.example.apigateway`: DEBUG
-- `reactor.netty`: DEBUG
+### Fallback Mechanisms
+- **Generic Fallback**: `/fallback/{service-name}` for any service
+- **Service-Specific Fallbacks**: Dedicated endpoints for major services
+- **Graceful Degradation**: Informative error messages with suggestions
 
-## CORS Configuration
+## 🔍 Development
 
-Global CORS is configured to allow:
-- All origins (`*`)
-- All HTTP methods
-- All headers
-- Credentials
-- Max age: 3600 seconds
+### Prerequisites
+- Java 17 or higher
+- Maven 3.6+
+- Eureka Server running on port 8762
 
-## Troubleshooting
-
-### Common Issues
-
-1. **Eureka Connection Failed**
-   - Ensure Eureka Server is running on port 8761
-   - Check network connectivity
-   - Verify Eureka client configuration
-
-2. **Route Not Found**
-   - Check route configuration in `application.yml`
-   - Verify service names in Eureka
-   - Check predicate patterns
-
-3. **Circuit Breaker Not Working**
-   - Verify Resilience4j configuration
-   - Check fallback URI configuration
-   - Ensure fallback controller methods exist
-
-4. **CORS Issues**
-   - Verify CORS configuration in `application.yml`
-   - Check browser console for CORS errors
-   - Ensure proper headers are set
-
-### Debug Mode
-To enable debug mode, add to `application.yml`:
-```yaml
-logging:
-  level:
-    root: DEBUG
+### Building
+```bash
+mvn clean compile
+mvn clean package
+mvn clean install
 ```
 
-## Development
+### Testing
+```bash
+mvn test
+```
 
-### Adding Custom Filters
-1. Create a new filter class extending `AbstractGatewayFilterFactory`
-2. Implement the `apply` method
-3. Add the filter to route configurations
-4. Test thoroughly
+## 📁 Project Structure
+```
+api-gateway/
+├── pom.xml                           # Maven configuration
+├── README.md                         # This documentation
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── com/example/apigateway/
+│   │   │       ├── ApiGatewayApplication.java
+│   │   │       ├── controller/
+│   │   │       │   └── FallbackController.java
+│   │   │       └── filter/
+│   │   │           └── RequestLoggingFilter.java
+│   │   └── resources/
+│   │       └── application.yml       # Application configuration
+│   └── test/
+│       └── java/
+│           └── com/example/apigateway/
+│               └── ApiGatewayApplicationTests.java
+└── target/                           # Build output
+```
 
-### Adding New Controllers
-1. Create controller classes in the `controller` package
-2. Use `@RestController` and appropriate request mappings
-3. Return `Mono` or `Flux` for reactive responses
-4. Add proper error handling
+## 🌐 Integration
 
-## Performance Considerations
+### Service Discovery
+- **Eureka Client**: Automatically registers with Eureka server
+- **Service Lookup**: Dynamic service discovery for load balancing
+- **Health Checks**: Regular health monitoring of registered services
 
-- **Circuit Breaker**: Configure appropriate thresholds for your use case
-- **Logging**: Consider log level in production environments
-- **Caching**: Implement caching for frequently accessed routes
-- **Monitoring**: Use metrics to identify performance bottlenecks
+### Load Balancing
+- **Client-Side**: Spring Cloud LoadBalancer integration
+- **Round-Robin**: Default load balancing strategy
+- **Service Instances**: Automatic instance selection
 
-## Security
+## 📈 Performance
 
-- **CORS**: Configure appropriate origins for production
-- **Authentication**: Consider adding authentication filters
-- **Rate Limiting**: Implement rate limiting for API protection
-- **HTTPS**: Use HTTPS in production environments
+### Reactive Architecture
+- **WebFlux**: Non-blocking I/O for high concurrency
+- **Reactor**: Reactive streams for efficient resource usage
+- **Async Processing**: Concurrent request handling
 
-## Contributing
+### Optimization Features
+- **Request Logging**: Minimal overhead with configurable levels
+- **Circuit Breaker**: Fast failure detection and recovery
+- **Connection Pooling**: Efficient resource management
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Submit a pull request
+## 🔐 Security Considerations
 
-## License
+### CORS Configuration
+- **Origin Control**: Restricted to specified domains
+- **Method Restrictions**: Configurable HTTP method allowances
+- **Header Management**: Controlled header exposure
 
-This project is licensed under the MIT License.
+### Request Validation
+- **Path Validation**: Route-based request filtering
+- **Service Discovery**: Validated service endpoints
+- **Error Handling**: Secure error message exposure
 
-## Support
+## 🚨 Troubleshooting
 
-For issues and questions:
-- Check the troubleshooting section
-- Review Spring Cloud Gateway documentation
-- Open an issue in the repository
+### Common Issues
+1. **Service Unavailable**: Check Eureka server connectivity
+2. **Circuit Breaker Open**: Monitor service health and failure rates
+3. **Routing Failures**: Verify route configurations and service names
+4. **CORS Errors**: Check allowed origins and methods
+
+### Debug Information
+- **Logging**: Enable DEBUG level for detailed information
+- **Actuator**: Use `/actuator/gateway` for route information
+- **Health Checks**: Monitor `/actuator/health` for service status
+
+## 📚 Additional Resources
+
+- [Spring Cloud Gateway Documentation](https://spring.io/projects/spring-cloud-gateway)
+- [Spring Cloud Reference](https://docs.spring.io/spring-cloud/docs/current/reference/html/)
+- [Resilience4j Documentation](https://resilience4j.readme.io/)
+- [Netflix Eureka Documentation](https://github.com/Netflix/eureka/wiki)
+
+## 🤝 Contributing
+
+This API Gateway is designed as a foundation for microservices architectures. Contributions and improvements are welcome through:
+- Code reviews
+- Feature requests
+- Bug reports
+- Documentation improvements
+
+## 📄 License
+
+This project is part of a microservices architecture demonstration and follows standard open-source licensing practices.
