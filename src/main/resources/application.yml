@@ -40,6 +40,15 @@ spring:
             - StripPrefix=1
             - CircuitBreaker=user-service-circuit-breaker
             - name: RequestLoggingFilter
+
+        - id: products-service-route
+          uri: lb://PRODUCTS-SERVICE
+          predicates:
+            - Path=/products/**
+          filters:
+            - StripPrefix=1
+            - CircuitBreaker=products-service-circuit-breaker
+            - name: RequestLoggingFilter
         
         # Example static routes (direct URLs)
         - id: external-api-route
